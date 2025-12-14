@@ -1,65 +1,99 @@
-import Image from "next/image";
+"use client";
+
+import { useAgentJob } from "@/hooks/useAgentJob";
+import { HistoryDrawer } from "@/components/layout/HistoryDrawer";
+import { AgentStatusTray } from "@/components/dashboard/AgentStatusTray";
+import { CommandInput } from "@/components/dashboard/CommandInput";
+import { IqviaCard } from "@/components/agents/IqviaCard";
+import { ClinicalTrialsTable } from "@/components/agents/ClinicalTrialsTable";
+import { PatentLandscape } from "@/components/agents/PatentLandscape";
+import { WebIntelligenceFeed } from "@/components/agents/WebIntelligenceFeed";
+import { SynthesisReport } from "@/components/dashboard/SynthesisReport";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function Home() {
+  const { job, startJob } = useAgentJob();
+
+  const handleSearch = (prompt: string) => {
+    startJob(prompt);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex h-screen w-full bg-slate-50 overflow-hidden font-sans">
+      {/* Left Sidebar: History */}
+      <HistoryDrawer />
+
+      {/* Main Content Area */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden relative">
+        {/* Header / Command Area */}
+        <div className="bg-white border-b border-slate-200 p-6 z-10">
+             <CommandInput onSearch={handleSearch} isLoading={job?.status === 'researching' || job?.status === 'synthesizing'} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Scrollable Canvas */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <AnimatePresence>
+                {job && (
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="space-y-6 max-w-7xl mx-auto pb-20"
+                    >
+                        {/* 1. Synthesis Section (Top) */}
+                        {job.status === 'complete' && job.data?.synthesis && (
+                             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
+                                 <SynthesisReport synthesis={job.data.synthesis} />
+                             </motion.div>
+                        )}
+
+                        {/* 2. Agent Grid */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                            {/* Market Intelligence */}
+                             <div className="xl:col-span-2 h-[400px]">
+                                <IqviaCard 
+                                    data={job.data?.market || { totalSize: '', cagr: '', forecast: [] }} 
+                                    isLoading={!job.data && job.status !== 'error'} 
+                                />
+                             </div>
+
+                             {/* Web Intelligence */}
+                             <div className="h-[400px]">
+                                <WebIntelligenceFeed 
+                                    data={job.data?.news || []} 
+                                    isLoading={!job.data && job.status !== 'error'} 
+                                />
+                             </div>
+
+                             {/* Clinical Trials */}
+                             <div className="xl:col-span-2 h-[450px]">
+                                <ClinicalTrialsTable 
+                                    data={job.data?.trials || []} 
+                                    isLoading={!job.data && job.status !== 'error'} 
+                                />
+                             </div>
+
+                             {/* Patent Landscape */}
+                             <div className="h-[450px]">
+                                <PatentLandscape 
+                                    data={job.data?.patents || []} 
+                                    isLoading={!job.data && job.status !== 'error'} 
+                                />
+                             </div>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+            
+            {!job && (
+                <div className="h-full flex flex-col items-center justify-center text-slate-400 opacity-50 pb-20">
+                    <p>Enter a research prompt to begin agent swarm discovery.</p>
+                </div>
+            )}
         </div>
       </main>
+
+      {/* Right Sidebar: Agent Status */}
+      <AgentStatusTray job={job} />
     </div>
   );
 }
