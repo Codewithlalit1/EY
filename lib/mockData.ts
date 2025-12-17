@@ -1,4 +1,4 @@
-import { DiscoveryResult, MarketData, Trial, Patent, NewsItem } from '@/types';
+import { DiscoveryResult, MarketData, Trial, Patent, NewsItem, FullDiscoveryResponse } from '@/types';
 
 export const MOCK_MARKET_DATA: MarketData[] = [
     { year: '2024', value: 4.5 },
@@ -28,31 +28,183 @@ export const MOCK_NEWS: NewsItem[] = [
     { id: '3', title: 'Emerging Trends in Pulmonary Medicine', source: 'ScienceDaily', date: '2024-12-12', url: '#', summary: 'Researchers discuss the shift towards personalized medicine...' },
 ];
 
-export const MOCK_SYNTHESIS = `
-## Executive Summary
-
-Molecule X presents a significant repurposing opportunity in respiratory therapy, specifically for severe asthma phenotypes resistant to current standard of care.
-
-### Key Findings
-
-*   **Market Opportunity**: The global market for this indication is projected to grow at a CAGR of 12.5%, reaching $8.8B by 2028.
-*   **Clinical Landscape**: Competitor activity is high, but recent failures in Phase 3 for Mechanism Y create a strategic opening.
-*   **IP Status**: Key foundational patents expire in 2028, allowing for a timely generic entry or 505(b)(2) pathway if reformulated.
-
-### Recommendations
-
-1.  **Proceed to Pre-clinical Validation**: Focus on safety profile in combination with ICS.
-2.  **Monitor Competitor Z**: Their Phase 2 results due in Q1 2025 will be critical.
-`;
-
-export const FULL_MOCK_RESULT: DiscoveryResult = {
-    market: {
-        totalSize: '$4.5B',
-        cagr: '12.5%',
-        forecast: MOCK_MARKET_DATA,
-    },
-    trials: MOCK_TRIALS,
-    patents: MOCK_PATENTS,
-    news: MOCK_NEWS,
-    synthesis: MOCK_SYNTHESIS,
+export const FULL_MOCK_RESULT: any = {
+    intent_type: "molecule_deep_dive",
+    molecule: "water",
+    therapy_area: null,
+    geography: null,
+    worker_results: [
+        {
+            worker: "IQVIAInsightsAgent",
+            data: {
+                description: "Market data for water in global.",
+                market_size_usd_mn: 1234,
+                cagr_percent: 6.5,
+                top_competitors: [
+                    "Company A",
+                    "Company B",
+                    "Company C"
+                ],
+                competition_level: "Medium"
+            }
+        },
+        {
+            worker: "ClinicalTrialsAgent",
+            data: {
+                summary: "Trials for molecule water.",
+                trials: [
+                    {
+                        nct_id: "NCT00000001",
+                        phase: "Phase 2",
+                        status: "Recruiting"
+                    },
+                    {
+                        nct_id: "NCT00000002",
+                        phase: "Phase 3",
+                        status: "Completed"
+                    }
+                ]
+            }
+        },
+        {
+            worker: "WebIntelligenceAgent",
+            data: {
+                query: "what is chemical formula for water",
+                guideline_snippets: [
+                    "Guideline: Consider X as first-line in moderate asthma.",
+                    "Real-world evidence suggests unmet need in severe COPD."
+                ],
+                "links": [
+                    "https://example.com/guideline1",
+                    "https://example.com/publication2"
+                ]
+            }
+        },
+        {
+            worker: "InternalKnowledgeAgent",
+            data: {
+                internal_docs_considered: [
+                    "mins_q1.pdf",
+                    "strategy_respiratory_2025.pdf"
+                ],
+                "key_takeaways: ": [
+                    "Field teams report growing unmet need in pediatric chronic cough.",
+                    "Previous attempts at new dosage form were halted due to IP concerns."
+                ]
+            }
+        },
+        {
+            worker: "PatentLandscapeAgent",
+            data: {
+                molecule: "water",
+                patents: [
+                    {
+                        patent_id: "US1234567",
+                        status: "Active",
+                        "expiry": "2030-05-01"
+                    },
+                    {
+                        patent_id: "US7654321",
+                        "status": "Expired",
+                        "expiry": "2020-11-15"
+                    }
+                ],
+                "fto_flag": "MEDIUM_RISK"
+            }
+        },
+        {
+            worker: "EXIMTrendsAgent",
+            data: {
+                molecule: "water",
+                major_export_countries: [
+                    "India",
+                    "China"
+                ],
+                "major_import_countries: ": [
+                    "US",
+                    "Brazil"
+                ],
+                "import_dependency_flag": "HIGH"
+            }
+        },
+        {
+            worker: "ReportGeneratorAgent",
+            data: {
+                report_title: "Innovation Opportunity Summary",
+                download_link: "https://res.cloudinary.com/df0nutgam/image/upload/v1765872725/pharma_reports/sfta8cneceqq2j0zlkkc.pdf"
+            }
+        }
+    ],
+    summary: {
+        title: "Deep-dive for molecule: water",
+        high_level_summary: {
+            intent_type: "molecule_deep_dive",
+            molecule: "water",
+            therapy_area: null,
+            geography: null
+        },
+        market_insights: {
+            description: "Market data for water in global.",
+            market_size_usd_mn: 1234,
+            cagr_percent: 6.5,
+            top_competitors: [
+                "Company A",
+                "Company B",
+                "Company C"
+            ],
+            competition_level: "Medium"
+        },
+        clinical_trials: {
+            summary: "Trials for molecule water.",
+            trials: [
+                {
+                    nct_id: "NCT00000001",
+                    "phase": "Phase 2",
+                    "status": "Recruiting"
+                },
+                {
+                    "nct_id": "NCT00000002",
+                    "phase": "Phase 3",
+                    "status": "Completed"
+                }
+            ]
+        },
+        guideline_and_rwe_snippets: {
+            query: "what is chemical formula for water",
+            guideline_snippets: [
+                "Guideline: Consider X as first-line in moderate asthma.",
+                "Real-world evidence suggests unmet need in severe COPD."
+            ],
+            links: [
+                "https://example.com/guideline1",
+                "https://example.com/publication2"
+            ]
+        },
+        internal_insights: {
+            internal_docs_considered: [
+                "mins_q1.pdf",
+                "strategy_respiratory_2025.pdf"
+            ],
+            key_takeaways: [
+                "Field teams report growing unmet need in pediatric chronic cough.",
+                "Previous attempts at new dosage form were halted due to IP concerns."
+            ]
+        },
+        patent_landscape: {
+            molecule: "water",
+            patents: [
+                {
+                    "patent_id": "US1234567",
+                    "status": "Active",
+                    "expiry": "2030-05-01"
+                },
+                {
+                    "patent_id": "US7654321",
+                    "status": "Expired",
+                    "expiry": "2020-11-15"
+                }
+            ],
+            "fto_flag": "MEDIUM_RISK"
+        }
+    }
 };

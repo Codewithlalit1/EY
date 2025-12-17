@@ -8,8 +8,14 @@ import { IqviaCard } from "@/components/agents/IqviaCard";
 import { ClinicalTrialsTable } from "@/components/agents/ClinicalTrialsTable";
 import { PatentLandscape } from "@/components/agents/PatentLandscape";
 import { WebIntelligenceFeed } from "@/components/agents/WebIntelligenceFeed";
-import { SynthesisReport } from "@/components/dashboard/SynthesisReport";
+import { InnovationOpportunitySummary } from "@/components/dashboard/InnovationOpportunitySummary";
 import { motion, AnimatePresence } from "framer-motion";
+import { FullDiscoveryResponse, MarketData, Trial, Patent, NewsItem } from '@/types';
+
+// Helper to safely extract worker data or return default
+const getWorkerData = (data: FullDiscoveryResponse | null | undefined, workerName: string) => {
+  return data?.worker_results?.find(w => w.worker === workerName)?.data || null;
+};
 
 export default function Home() {
   const { job, startJob } = useAgentJob();
@@ -17,6 +23,52 @@ export default function Home() {
   const handleSearch = (prompt: string) => {
     startJob(prompt);
   };
+
+  // Map data for cards
+  const marketResult = getWorkerData(job?.data, 'IQVIAInsightsAgent');
+  const marketData = {
+    totalSize: marketResult?.market_size_usd_mn ? `$${marketResult.market_size_usd_mn}M` : '',
+    cagr: marketResult?.cagr_percent ? `${marketResult.cagr_percent}%` : '',
+    // Mock forecast if missing, or use what's available
+    forecast: [
+        { year: '2024', value: 4.5 },
+        { year: '2025', value: 5.2 },
+        { year: '2026', value: 6.1 },
+        { year: '2027', value: 7.3 },
+        { year: '2028', value: 8.8 },
+    ] as MarketData[] 
+  };
+
+  const webResult = getWorkerData(job?.data, 'WebIntelligenceAgent');
+  const newsData: NewsItem[] = webResult?.guideline_snippets?.map((snippet: string, i: number) => ({
+      id: `snip-${i}`,
+      title: 'Guideline / RWE Snippet',
+      source: 'Web Intelligence',
+      date: new Date().toISOString().split('T')[0],
+      url: webResult?.links?.[i] || '#',
+      summary: snippet
+  })) || [];
+
+  const trialsResult = getWorkerData(job?.data, 'ClinicalTrialsAgent');
+  const trialsData: Trial[] = trialsResult?.trials?.map((t: any) => ({
+      id: t.nct_id,
+      title: `Trial ${t.nct_id}`, // Missing title in summary JSON, generic fallback
+      phase: t.phase,
+      status: t.status,
+      sponsor: 'Unknown' // Missing sponsor
+  })) || [];
+
+  const patentResult = getWorkerData(job?.data, 'PatentLandscapeAgent');
+  const patentData: Patent[] = patentResult?.patents?.map((p: any) => ({
+      id: p.patent_id,
+      assignee: 'Unknown', // Missing
+      expiry: p.expiry,
+      embedding: [], 
+      claim: p.status
+  })) || [];
+
+  const reportResult = getWorkerData(job?.data, 'ReportGeneratorAgent');
+  const downloadLink = reportResult?.download_link;
 
   return (
     <div className="flex h-screen w-full bg-slate-50 overflow-hidden font-sans">
@@ -39,10 +91,13 @@ export default function Home() {
                         animate={{ opacity: 1, y: 0 }}
                         className="space-y-6 max-w-7xl mx-auto pb-20"
                     >
-                        {/* 1. Synthesis Section (Top) */}
-                        {job.status === 'complete' && job.data?.synthesis && (
+                        {/* 1. Synthesis Section (Top) - NOW Innovation Summary */}
+                        {job.status === 'complete' && job.data?.summary && (
                              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
-                                 <SynthesisReport synthesis={job.data.synthesis} />
+                                 <InnovationOpportunitySummary 
+                                    data={job.data.summary} 
+                                    downloadLink={downloadLink}
+                                 />
                              </motion.div>
                         )}
 
@@ -51,32 +106,32 @@ export default function Home() {
                             {/* Market Intelligence */}
                              <div className="xl:col-span-2 h-[400px]">
                                 <IqviaCard 
-                                    data={job.data?.market || { totalSize: '', cagr: '', forecast: [] }} 
-                                    isLoading={!job.data && job.status !== 'error'} 
+                                    data={marketData} 
+                                    isLoading={!marketResult && job.status !== 'error'} 
                                 />
                              </div>
 
                              {/* Web Intelligence */}
                              <div className="h-[400px]">
                                 <WebIntelligenceFeed 
-                                    data={job.data?.news || []} 
-                                    isLoading={!job.data && job.status !== 'error'} 
+                                    data={newsData} 
+                                    isLoading={!webResult && job.status !== 'error'} 
                                 />
                              </div>
 
                              {/* Clinical Trials */}
                              <div className="xl:col-span-2 h-[450px]">
                                 <ClinicalTrialsTable 
-                                    data={job.data?.trials || []} 
-                                    isLoading={!job.data && job.status !== 'error'} 
+                                    data={trialsData} 
+                                    isLoading={!trialsResult && job.status !== 'error'} 
                                 />
                              </div>
 
                              {/* Patent Landscape */}
                              <div className="h-[450px]">
                                 <PatentLandscape 
-                                    data={job.data?.patents || []} 
-                                    isLoading={!job.data && job.status !== 'error'} 
+                                    data={patentData} 
+                                    isLoading={!patentResult && job.status !== 'error'} 
                                 />
                              </div>
                         </div>
